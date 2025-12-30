@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bingo Caller 1-90</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg-dark: #111827;
+      --bg-panel: #1f2937;
+      --accent-gold: #fbbf24;
+      --accent-gold-dark: #b45309;
+      --accent-green: #10b981;
+      --accent-green-dark: #059669;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #111827, #020617 60%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      display: flex;
+      gap: 24px;
+      max-width: 1100px;
+      width: 100%;
+      background: linear-gradient(135deg, #020617, #111827);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+    }
+
+    /* GRID */
+    .grid-wrapper {
+      flex: 2;
+      background: var(--bg-panel);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+      color: var(--text-muted);
+      box-shadow: inset 0 0 0 1px #333;
+    }
+
+    .cell.called {
+      background: radial-gradient(circle, #f59e0b, #b45309);
+      color: black;
+      font-weight: bold;
+      box-shadow: 0 0 20px gold;
+    }
+
+    .cell.current {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(251,191,36,0.9); }
+      70% { box-shadow: 0 0 0 12px rgba(251,191,36,0); }
+      100% { box-shadow: 0 0 0 0 rgba(251,191,36,0); }
+    }
+
+    /* PANEL */
+    .panel {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .banner {
+      background: radial-gradient(circle, #facc15, #b45309);
+      border-radius: 999px;
+      padding: 16px;
+      text-align: center;
+      color: #1f2937;
+      font-weight: bold;
+      box-shadow: 0 0 20px gold;
+    }
+
+    .current-number {
+      font-size: 40px;
+      font-weight: 800;
+    }
+
+    .current-name {
+      font-size: 20px;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+
+    .last5-block {
+      background: var(--bg-panel);
+      padding: 12px;
+      border-radius: 18px;
+    }
+
+    .last5-circles {
+      display: flex;
+      gap: 8px;
+    }
+
+    .last5-item {
+      flex: 1;
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      background: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 16px;
+      box-shadow: inset 0 0 0 1px #333;
+    }
+
+    button {
+      padding: 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+    }
+
+    #callBtn {
+      background: linear-gradient(135deg, var(--accent-green), var(--accent-green-dark));
+      color: white;
+    }
+
+    #undoBtn {
+      background: #3b82f6;
+      color: white;
+    }
+
+    #clearBtn {
+      background: #ef4444;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- LEFT GRID -->
+    <div class="grid-wrapper">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel">
+
+      <div class="banner">
+        <div>Current Number</div>
+        <div class="current-number" id="currentNumber">—</div>
+        <div class="current-name" id="currentName">—</div>
+        <div id="numbersCalledText">0 of 90 called</div>
+      </div>
+
+      <div class="last5-block">
+        <div>Last 5</div>
+        <div class="last5-circles" id="lastFive">
+          <div class="last5-item">—</div>
+          <div class="last5-item">—</div>
+          <div class="last5-item">—</div>
+          <div class="last5-item">—</div>
+          <div class="last5-item">—</div>
+        </div>
+      </div>
+
+      <button id="callBtn">CALL</button>
+      <button id="undoBtn">UNDO</button>
+      <button id="clearBtn">CLEAR</button>
+
+    </div>
+  </div>
+
+  <script>
+    /* FULL 1–90 BINGO NICKNAMES */
+    const bingoNames = {
+      1:"Kelly's eye",2:"One little duck",3:"Cup of tea",4:"Knock at the door",
+      5:"Man alive",6:"Half a dozen",7:"Lucky seven",8:"Garden gate",
+      9:"Doctor's orders",10:"Boris's den",11:"Legs eleven",12:"One dozen",
+      13:"Unlucky for some",14:"Valentine's Day",15:"Young and keen",
+      16:"Sweet sixteen",17:"Dancing queen",18:"Coming of age",19:"Goodbye teens",
+      20:"One score",21:"Key of the door",22:"Two little ducks",23:"Thee and me",
+      24:"Two dozen",25:"Duck and dive",26:"Pick and mix",27:"Gateway to heaven",
+      28:"Overweight",29:"Rise and shine",30:"Dirty Gertie",31:"Get up and run",
+      32:"Buckle my shoe",33:"All the threes",34:"Ask for more",35:"Jump and jive",
+      36:"Three dozen",37:"More than eleven",38:"Christmas cake",39:"Steps",
+      40:"Naughty forty",41:"Time for fun",42:"Winnie the Pooh",
+      43:"Down on your knees",44:"Droopy drawers",45:"Halfway there",
+      46:"Up to tricks",47:"Four and seven",48:"Four dozen",49:"PC",
+      50:"Half a century",51:"Tweak of the thumb",52:"Danny La Rue",
+      53:"Stuck in the tree",54:"Clean the floor",55:"Snakes alive",
+      56:"Was she worth it?",57:"Heinz varieties",58:"Make them wait",
+      59:"Brighton line",60:"Five dozen",61:"Baker's bun",62:"Turn the screw",
+      63:"Tickle me 63",64:"Red raw",65:"Old age pension",66:"Clickety click",
+      67:"Made in heaven",68:"Saving grace",69:"Anyway up",
+      70:"Three score and ten",71:"Bang on the drum",72:"Six dozen",
+      73:"Queen bee",74:"Candy store",75:"Strive and strive",76:"Trombones",
+      77:"Sunset strip",78:"Heaven's gate",79:"One more time",
+      80:"Gandhi's breakfast",81:"Stop and run",82:"Straight on through",
+      83:"Time for tea",84:"Seven dozen",85:"Staying alive",
+      86:"Between the sticks",87:"Torquay in Devon",88:"Two fat ladies",
+      89:"Nearly there",90:"Top of the shop"
+    };
+
+    const totalNumbers = 90;
+    let calledNumbers = [];
+
+    const gridEl = document.getElementById("grid");
+    const currentEl = document.getElementById("currentNumber");
+    const currentNameEl = document.getElementById("currentName");
+    const numbersCalledTextEl = document.getElementById("numbersCalledText");
+    const lastFiveEl = document.getElementById("lastFive");
+
+    const cellMap = {};
+
+    for (let n = 1; n <= totalNumbers; n++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.textContent = n;
+      gridEl.appendChild(cell);
+      cellMap[n] = cell;
+    }
+
+    function speakNumber(n) {
+      const name = bingoNames[n] || "";
+      const phrase = name ? `${name}, number ${n}` : `Number ${n}`;
+      const msg = new SpeechSynthesisUtterance(phrase);
+      speechSynthesis.cancel();
+      speechSynthesis.speak(msg);
+    }
+
+    function updateUI() {
+      for (let n = 1; n <= totalNumbers; n++) {
+        cellMap[n].classList.remove("called", "current");
+      }
+
+      calledNumbers.forEach(n => cellMap[n].classList.add("called"));
+
+      const current = calledNumbers[calledNumbers.length - 1];
+      if (current) cellMap[current].classList.add("current");
+
+      currentEl.textContent = current || "—";
+      currentNameEl.textContent = current ? (bingoNames[current] || "—") : "—";
+
+      numbersCalledTextEl.textContent = `${calledNumbers.length} of 90 called`;
+
+      const last5 = calledNumbers.slice(-5).reverse();
+      [...lastFiveEl.children].forEach((el, i) => {
+        el.textContent = last5[i] || "—";
+      });
+    }
+
+    function callNext() {
+      const remaining = [];
+      for (let i = 1; i <= 90; i++) {
+        if (!calledNumbers.includes(i)) remaining.push(i);
+      }
+      if (!remaining.length) return;
+
+      const next = remaining[Math.floor(Math.random() * remaining.length)];
+      calledNumbers.push(next);
+
+      updateUI();
+      speakNumber(next);
+    }
+
+    function undo() {
+      calledNumbers.pop();
+      updateUI();
+    }
+
+    function clearAll() {
+      calledNumbers = [];
+      speechSynthesis.cancel();
+      updateUI();
+    }
+
+    document.getElementById("callBtn").onclick = callNext;
+    document.getElementById("undoBtn").onclick = undo;
+    document.getElementById("clearBtn").onclick = clearAll;
+
+    updateUI();
+  </script>
+
+</body>
+</html>
